@@ -57,6 +57,17 @@ type Status struct {
 	Down      int64  `json:"down"`
 	Resolvers int    `json:"resolvers"` // resolvers currently carrying the tunnel
 	RTTMillis int64  `json:"rtt"`
+	Paths     []Path `json:"paths,omitempty"`
+}
+
+// Path is how one resolver is doing.
+type Path struct {
+	Address   string `json:"address"`
+	Transport string `json:"transport"` // udp or tcp
+	State     string `json:"state"`     // working, paused, testing, noreply
+	RTTMillis int64  `json:"rtt"`
+	Loss      int    `json:"loss"`  // percent
+	Found     bool   `json:"found"` // added by discovery
 }
 
 type tunnel struct {
@@ -245,6 +256,17 @@ func Snapshot() Status {
 	s := Status{State: "connecting", Up: t.up.Load(), Down: t.down.Load()}
 	var rtt time.Duration
 	for _, p := range t.client.PathStats() {
+		path := Path{Address: p.Resolver, Transport: p.Transport, State: "testing",
+			RTTMillis: p.RTT.Milliseconds(), Loss: int(p.Loss*100 + 0.5), Found: p.Candidate}
+		switch {
+		case p.Verified && !p.Suspended:
+			path.State = "working"
+		case p.Verified:
+			path.State = "paused"
+		case p.Loss > 0:
+			path.State = "noreply"
+		}
+		s.Paths = append(s.Paths, path)
 		if p.Verified && !p.Suspended {
 			s.Resolvers++
 			if rtt == 0 || p.RTT < rtt {

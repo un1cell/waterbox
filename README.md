@@ -59,5 +59,5 @@ Resolver addresses and subscription data come from your server; anyone with your
 
 ## Building locally
 
-`brew install go@1.26 xcodegen`, then `scripts/build-ipa.sh`. The icon is generated
-by `scripts/make_icon.py`.
+`brew install go@1.26 xcodegen`, then `bash scripts/build-ipa.sh`. The icon is generated
+by `scripts/make_icon.py` from `scripts/icon.svg`.

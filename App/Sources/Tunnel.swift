@@ -6,6 +6,18 @@ struct TunnelStatus: Decodable {
     var down: Int64 = 0
     var resolvers = 0
     var rtt: Int64 = 0
+    var paths: [ResolverPath]?
+}
+
+struct ResolverPath: Decodable, Identifiable {
+    let address: String
+    let transport: String
+    let state: String
+    let rtt: Int64
+    let loss: Int
+    let found: Bool
+
+    var id: String { address + transport }
 }
 
 enum Ports {
@@ -28,6 +40,7 @@ final class Tunnel: ObservableObject {
     private var wasInBackground = false
 
     var isOn: Bool { running != nil }
+    var runningID: UUID? { running?.id }
 
     private var keepInBackground: Bool {
         UserDefaults.standard.object(forKey: "background") as? Bool ?? true

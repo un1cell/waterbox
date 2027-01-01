@@ -21,22 +21,16 @@ struct HomeView: View {
         NavigationView {
             ScrollView {
                 VStack(spacing: 16) {
-                    WaterBoxView(state: state)
-                        .frame(width: 180, height: 180)
-                        .padding(.top, 8)
+                    powerButton
+                        .padding(.top, 24)
                     Text(headline)
                         .font(.system(.title2, design: .rounded).weight(.semibold))
-
-                    Button(action: connect) {
-                        Text(store.selected == nil ? "Add a Server" : tunnel.isOn ? "Disconnect" : "Connect")
-                            .font(.headline)
-                            .frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .controlSize(.large)
-                    .tint(tunnel.isOn ? .red : .blue)
+                    Text(hint)
+                        .font(.footnote).foregroundColor(.secondary)
+                        .padding(.bottom, 8)
 
                     profileCard
+                    resolversCard
                     if tunnel.isOn {
                         statsCard
                         proxyCard
@@ -71,6 +65,47 @@ struct HomeView: View {
             })
         }
         .navigationViewStyle(.stack)
+    }
+
+    private var hint: String {
+        if store.selected == nil { return "Tap to add a server" }
+        return tunnel.isOn ? "Tap to disconnect" : "Tap to connect"
+    }
+
+    private var powerButton: some View {
+        let color: Color = state == "connected" ? .green : tunnel.isOn ? .orange : .blue
+        return Button(action: connect) {
+            ZStack {
+                Circle().fill(.regularMaterial)
+                Circle().strokeBorder(color.opacity(0.35), lineWidth: 6)
+                if state == "connecting" {
+                    ProgressView().scaleEffect(1.8)
+                } else {
+                    Image(systemName: store.selected == nil ? "plus" : "power")
+                        .font(.system(size: 52, weight: .medium))
+                        .foregroundColor(color)
+                }
+            }
+            .frame(width: 150, height: 150)
+            .contentShape(Circle())
+        }
+        .accessibilityLabel(hint)
+    }
+
+    private var resolversCard: some View {
+        NavigationLink(destination: ResolversView()) {
+            HStack {
+                Image(systemName: "network").foregroundColor(.blue)
+                Text("Resolvers").foregroundColor(.primary)
+                Spacer()
+                if tunnel.isOn {
+                    Text("\(tunnel.status.resolvers) working").foregroundColor(.secondary)
+                }
+                Image(systemName: "chevron.right").foregroundColor(.secondary)
+            }
+            .card()
+        }
+        .disabled(store.selected == nil)
     }
 
     private func connect() {

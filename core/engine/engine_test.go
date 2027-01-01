@@ -77,6 +77,9 @@ func TestProxiesThroughTunnel(t *testing.T) {
 	if s := Snapshot(); s.State != "connected" || s.Down < 60000 {
 		t.Fatalf("status %+v", s)
 	}
+	if p := Snapshot().Paths; len(p) != 1 || p[0].State != "working" || p[0].Address != pc.LocalAddr().String() {
+		t.Fatalf("paths %+v", p)
+	}
 	Stop()
 	if s := Snapshot(); s.State != "stopped" {
 		t.Fatalf("status after stop %+v", s)

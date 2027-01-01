@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#dcecff"/>
+    </linearGradient>
+    <linearGradient id="left" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2fc4ff"/><stop offset="1" stop-color="#0a7cf5"/>
+    </linearGradient>
+    <linearGradient id="right" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#119df5"/><stop offset="1" stop-color="#0055d4"/>
+    </linearGradient>
+    <linearGradient id="top" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#b5f0ff"/><stop offset="1" stop-color="#5fd3ff"/>
+    </linearGradient>
+    <filter id="blur" x="-50%" y="-200%" width="200%" height="500%"><feGaussianBlur stdDeviation="26"/></filter>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#bg)"/>
+  <ellipse cx="512" cy="848" rx="250" ry="34" fill="#0a5fd0" opacity=".22" filter="url(#blur)"/>
+  <!-- rounded outline of the box -->
+  <mask id="box" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024">
+    <path d="M512 190 L784 326 L784 690 L512 826 L240 690 L240 326 Z" fill="#fff" stroke="#fff" stroke-width="44" stroke-linejoin="round"/>
+  </mask>
+  <g mask="url(#box)">
+    <!-- empty glass above the water -->
+    <rect width="1024" height="450" fill="#a9d6ff" opacity=".42"/>
+    <!-- water: two sides and the surface -->
+    <path d="M180 450 L240 450 L512 586 L512 900 L180 900 Z" fill="url(#left)"/>
+    <path d="M844 450 L784 450 L512 586 L512 900 L844 900 Z" fill="url(#right)"/>
+    <path d="M512 314 L784 450 L512 586 L240 450 Z" fill="url(#top)" stroke="url(#top)" stroke-width="44" stroke-linejoin="round"/>
+  </g>
+  <!-- glass rim -->
+  <path d="M512 190 L784 326 L512 462 L240 326 Z" fill="#ffffff" fill-opacity=".35" stroke="#7fc0ff" stroke-width="14" stroke-linejoin="round"/>
+</svg>
