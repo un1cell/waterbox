@@ -1,0 +1,44 @@
+name: Waterbox
+options:
+  deploymentTarget:
+    iOS: "15.0"
+  createIntermediateGroups: true
+targets:
+  Waterbox:
+    type: application
+    platform: iOS
+    sources:
+      - App/Sources
+      - App/Assets.xcassets
+      - App/Resources/NOTICES.txt
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: Waterbox
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen: {}
+        UIBackgroundModes: [audio]
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.waterbox.client
+        MARKETING_VERSION: "1.0.0"
+        CURRENT_PROJECT_VERSION: "1"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SWIFT_VERSION: "5.0"
+        ARCHS: arm64
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        SWIFT_OBJC_BRIDGING_HEADER: App/Sources/Bridging.h
+        HEADER_SEARCH_PATHS: $(SRCROOT)/build/core
+        LIBRARY_SEARCH_PATHS: $(SRCROOT)/build/core
+        OTHER_LDFLAGS: -lwaterbox -lresolv
+    dependencies:
+      - sdk: Security.framework
+      - sdk: CoreFoundation.framework
