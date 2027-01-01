@@ -1,0 +1,51 @@
+name: Build IPA
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+
+      # Go 1.26 still supports the iOS 15 that iPhone 7 ends on; do not raise it.
+      - uses: actions/setup-go@v7
+        with:
+          go-version: "1.26.x"
+          cache-dependency-path: core/go.sum
+
+      - name: Test the tunnel core
+        working-directory: core
+        run: go test ./...
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Build the IPA
+        env:
+          VERSION: 1.0.${{ github.run_number }}
+          BUILD: ${{ github.run_number }}
+        run: scripts/build-ipa.sh
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Waterbox-ipa
+          path: build/Waterbox.ipa
+
+      - name: Publish to Releases
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: v1.0.${{ github.run_number }}
+        run: |
+          gh release create "$TAG" build/Waterbox.ipa \
+            --target "$GITHUB_SHA" --title "Waterbox ${TAG#v}" \
+            --notes "Download Waterbox.ipa and install it with Sideloadly."
