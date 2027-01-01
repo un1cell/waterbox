@@ -33,7 +33,7 @@ jobs:
         env:
           VERSION: 1.0.${{ github.run_number }}
           BUILD: ${{ github.run_number }}
-        run: scripts/build-ipa.sh
+        run: bash scripts/build-ipa.sh
 
       - uses: actions/upload-artifact@v7
         with:
