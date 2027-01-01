@@ -17,14 +17,6 @@ struct HomeView: View {
         }
     }
 
-    private var hint: String {
-        switch state {
-        case "connected": return "\(tunnel.status.resolvers) resolvers working"
-        case "connecting": return "Looking for a working path"
-        default: return store.selected == nil ? "Add a server to start" : "Tap Connect to start"
-        }
-    }
-
     private var level: CGFloat {
         switch state {
         case "connected": return 0.66
@@ -35,29 +27,37 @@ struct HomeView: View {
 
     var body: some View {
         NavigationView {
-            ScrollView {
-                VStack(spacing: 12) {
-                    header
+            VStack(spacing: 0) {
+                List {
                     hero
-                    serverCard
+                    Section {
+                        serverRow
+                        if store.selected != nil { resolversRow }
+                    }
                     if tunnel.isOn {
-                        statsCard
-                        telegramCard
+                        Section {
+                            stat("Download", bytes(tunnel.status.down))
+                            stat("Upload", bytes(tunnel.status.up))
+                            stat("Ping", tunnel.status.rtt > 0 ? "\(tunnel.status.rtt) ms" : "—")
+                        }
+                        Section(footer: Text("SOCKS5 127.0.0.1:\(String(Ports.socks))")) {
+                            telegramRow
+                        }
                     }
                 }
-                .padding(.horizontal, 20)
-                .padding(.bottom, 16)
-                .frame(maxWidth: 480)
-                .frame(maxWidth: .infinity)
+                .listStyle(.insetGrouped)
+
+                connectButton
             }
-            .safeAreaInset(edge: .bottom) { connectButton }
-            .background(
-                LinearGradient(colors: [Theme.backgroundTop, Theme.backgroundBottom],
-                               startPoint: .top, endPoint: .bottom)
-                    .ignoresSafeArea()
-            )
+            .background(Color(UIColor.systemGroupedBackground).ignoresSafeArea())
             .navigationTitle("Waterbox")
-            .navigationBarHidden(true)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .navigationBarTrailing) {
+                    Button { showSettings = true } label: { Image(systemName: "gearshape") }
+                        .accessibilityLabel("Settings")
+                }
+            }
             .sheet(isPresented: $showProfiles) { ProfilesView().environmentObject(store) }
             .sheet(isPresented: $showSettings) { SettingsView() }
             .alert("Can’t Connect", isPresented: Binding(
@@ -71,58 +71,33 @@ struct HomeView: View {
         .navigationViewStyle(.stack)
     }
 
-    private var header: some View {
-        HStack {
-            Text("Waterbox")
-                .font(.system(size: 32, weight: .bold, design: .rounded))
-            Spacer()
-            Button { showSettings = true } label: {
-                Image(systemName: "gearshape.fill")
-                    .font(.system(size: 18))
-                    .frame(width: 40, height: 40)
-                    .background(Circle().fill(Theme.card).shadow(color: Theme.shadow, radius: 8, y: 4))
-            }
-            .accessibilityLabel("Settings")
-        }
-        .padding(.top, 12)
-    }
-
     private var hero: some View {
-        VStack(spacing: 4) {
+        VStack(spacing: 8) {
             Button(action: connect) {
                 WaterCube(level: level)
-                    .shadow(color: Theme.hex(0x0A5FD0).opacity(0.22), radius: 12, y: 10)
+                    .animation(.easeInOut(duration: 0.8), value: level)
             }
             .buttonStyle(.plain)
-            .padding(.bottom, 8)
-            Text(headline)
-                .font(.system(.title2, design: .rounded).weight(.bold))
-            Text(hint)
-                .font(.footnote).foregroundColor(.secondary)
+            HStack(spacing: 8) {
+                if state == "connecting" { ProgressView() }
+                Text(headline).font(.title3.weight(.bold))
+            }
         }
-        .padding(.bottom, 4)
-        .animation(.easeInOut(duration: 0.9), value: state)
+        .frame(maxWidth: .infinity)
+        .listRowBackground(Color.clear)
     }
 
     private var connectButton: some View {
-        let title = store.selected == nil ? "Add a Server" : tunnel.isOn ? "Disconnect" : "Connect"
-        return Button(action: connect) {
-            Text(title)
+        Button(action: connect) {
+            Text(store.selected == nil ? "Add a Server" : tunnel.isOn ? "Disconnect" : "Connect")
                 .font(.headline)
-                .foregroundColor(tunnel.isOn ? Theme.accent : .white)
-                .frame(maxWidth: .infinity, minHeight: 54)
-                .background {
-                    if tunnel.isOn {
-                        Capsule().fill(Theme.card)
-                    } else {
-                        Capsule().fill(LinearGradient(colors: [Theme.hex(0x21B2FB), Theme.hex(0x0A6FF0)],
-                                                      startPoint: .top, endPoint: .bottom))
-                    }
-                }
-                .shadow(color: Theme.hex(0x0A7CF5).opacity(0.28), radius: 10, y: 6)
+                .foregroundColor(tunnel.isOn ? .red : .white)
+                .frame(maxWidth: .infinity, minHeight: 50)
+                .background(
+                    tunnel.isOn ? Color(UIColor.secondarySystemGroupedBackground) : Color.accentColor,
+                    in: RoundedRectangle(cornerRadius: 12, style: .continuous))
         }
-        .frame(maxWidth: 440)
-        .padding(.horizontal, 20)
+        .padding(.horizontal, 16)
         .padding(.vertical, 12)
     }
 
@@ -131,52 +106,66 @@ struct HomeView: View {
         tunnel.toggle(profile)
     }
 
-    private var serverCard: some View {
-        VStack(spacing: 0) {
-            Button { showProfiles = true } label: {
-                CardRow(icon: "server.rack",
-                        title: store.selected?.title ?? "No server yet",
-                        subtitle: store.selected?.domain ?? "Import a soar:// link")
+    private var serverRow: some View {
+        Button { showProfiles = true } label: {
+            HStack {
+                label("Server", "server.rack", .blue)
+                Spacer()
+                Text(store.selected?.title ?? "None").foregroundColor(.secondary).lineLimit(1)
+                chevron
             }
-            .disabled(tunnel.isOn)
-            if store.selected != nil {
-                Divider().padding(.leading, 48)
-                NavigationLink(destination: ResolversView()) {
-                    CardRow(icon: "network", title: "Resolvers", subtitle: "Paste, import and test",
-                            value: tunnel.isOn ? "\(tunnel.status.resolvers) working" : "")
+        }
+        .disabled(tunnel.isOn)
+    }
+
+    private var resolversRow: some View {
+        NavigationLink(destination: ResolversView()) {
+            HStack {
+                label("Resolvers", "network", .purple)
+                Spacer()
+                if tunnel.isOn {
+                    Text("\(tunnel.status.resolvers) working").foregroundColor(.secondary)
                 }
             }
         }
-        .card()
     }
 
-    private var statsCard: some View {
-        HStack {
-            stat("Download", bytes(tunnel.status.down))
-            stat("Upload", bytes(tunnel.status.up))
-            stat("Ping", tunnel.status.rtt > 0 ? "\(tunnel.status.rtt) ms" : "—")
-        }
-        .padding(.vertical, 12)
-        .card()
-    }
-
-    private var telegramCard: some View {
+    private var telegramRow: some View {
         Button {
             if let url = URL(string: "tg://socks?server=127.0.0.1&port=\(Ports.socks)") { openURL(url) }
         } label: {
-            CardRow(icon: "paperplane.fill", title: "Use in Telegram",
-                    subtitle: "SOCKS5 127.0.0.1:\(Ports.socks)")
+            HStack {
+                label("Use in Telegram", "paperplane.fill", Color(UIColor.systemTeal))
+                Spacer()
+                chevron
+            }
         }
-        .card()
+    }
+
+    private var chevron: some View {
+        Image(systemName: "chevron.right")
+            .font(.footnote.weight(.semibold))
+            .foregroundColor(Color(UIColor.tertiaryLabel))
+    }
+
+    /// A Settings-style row title with a coloured square icon.
+    private func label(_ title: String, _ icon: String, _ color: Color) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: icon)
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundColor(.white)
+                .frame(width: 29, height: 29)
+                .background(color, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+            Text(title).foregroundColor(.primary)
+        }
     }
 
     private func stat(_ title: String, _ value: String) -> some View {
-        VStack(spacing: 2) {
-            Text(value).font(.body.weight(.semibold).monospacedDigit())
-                .lineLimit(1).minimumScaleFactor(0.6)
-            Text(title).font(.caption).foregroundColor(.secondary)
+        HStack {
+            Text(title)
+            Spacer()
+            Text(value).monospacedDigit().foregroundColor(.secondary)
         }
-        .frame(maxWidth: .infinity)
     }
 
     private func bytes(_ n: Int64) -> String {

@@ -11,7 +11,6 @@ struct WaterboxApp: App {
             HomeView()
                 .environmentObject(store)
                 .environmentObject(tunnel)
-                .accentColor(Theme.accent)
         }
         .onChange(of: phase) { tunnel.sceneChanged($0) }
     }

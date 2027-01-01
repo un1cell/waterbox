@@ -1,6 +1,6 @@
 import SwiftUI
 
-struct TunnelStatus: Decodable {
+struct TunnelStatus: Decodable, Equatable {
     var state = "stopped"
     var up: Int64 = 0
     var down: Int64 = 0
@@ -9,7 +9,7 @@ struct TunnelStatus: Decodable {
     var paths: [ResolverPath]?
 }
 
-struct ResolverPath: Decodable, Identifiable {
+struct ResolverPath: Decodable, Identifiable, Equatable {
     let address: String
     let transport: String
     let state: String
@@ -77,6 +77,11 @@ final class Tunnel: ObservableObject {
         }
         running = profile
         if keepInBackground { keepAlive.start() }
+        watch()
+    }
+
+    /// Refreshes the status once a second while the app is on screen.
+    private func watch() {
         timer?.invalidate()
         timer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in self?.poll() }
         poll()
@@ -95,9 +100,12 @@ final class Tunnel: ObservableObject {
         switch phase {
         case .background:
             wasInBackground = true
+            timer?.invalidate()
         case .active:
             // Without background mode iOS suspends the app and may drop its sockets.
-            if wasInBackground, !keepInBackground, let profile = running { start(profile) }
+            if wasInBackground, let profile = running {
+                if keepInBackground { watch() } else { start(profile) }
+            }
             wasInBackground = false
         default:
             break
@@ -108,6 +116,7 @@ final class Tunnel: ObservableObject {
         guard let raw = WBStatus() else { return }
         defer { WBFree(raw) }
         let data = Data(String(cString: raw).utf8)
-        if let s = try? JSONDecoder().decode(TunnelStatus.self, from: data) { status = s }
+        // Publishing redraws the screen, so only do it when something changed.
+        if let s = try? JSONDecoder().decode(TunnelStatus.self, from: data), s != status { status = s }
     }
 }
