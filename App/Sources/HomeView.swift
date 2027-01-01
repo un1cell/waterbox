@@ -17,43 +17,47 @@ struct HomeView: View {
         }
     }
 
+    private var hint: String {
+        switch state {
+        case "connected": return "\(tunnel.status.resolvers) resolvers working"
+        case "connecting": return "Looking for a working path"
+        default: return store.selected == nil ? "Add a server to start" : "Tap Connect to start"
+        }
+    }
+
+    private var level: CGFloat {
+        switch state {
+        case "connected": return 0.66
+        case "connecting": return 0.4
+        default: return 0.14
+        }
+    }
+
     var body: some View {
         NavigationView {
             ScrollView {
-                VStack(spacing: 16) {
-                    powerButton
-                        .padding(.top, 24)
-                    Text(headline)
-                        .font(.system(.title2, design: .rounded).weight(.semibold))
-                    Text(hint)
-                        .font(.footnote).foregroundColor(.secondary)
-                        .padding(.bottom, 8)
-
-                    profileCard
-                    resolversCard
+                VStack(spacing: 12) {
+                    header
+                    hero
+                    serverCard
                     if tunnel.isOn {
                         statsCard
-                        proxyCard
+                        telegramCard
                     }
                 }
                 .padding(.horizontal, 20)
-                .padding(.bottom, 24)
+                .padding(.bottom, 16)
                 .frame(maxWidth: 480)
                 .frame(maxWidth: .infinity)
             }
+            .safeAreaInset(edge: .bottom) { connectButton }
             .background(
-                LinearGradient(colors: [Color.blue.opacity(0.18), Color.cyan.opacity(0.06), .clear],
+                LinearGradient(colors: [Theme.backgroundTop, Theme.backgroundBottom],
                                startPoint: .top, endPoint: .bottom)
                     .ignoresSafeArea()
             )
             .navigationTitle("Waterbox")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .navigationBarTrailing) {
-                    Button { showSettings = true } label: { Image(systemName: "gearshape") }
-                        .accessibilityLabel("Settings")
-                }
-            }
+            .navigationBarHidden(true)
             .sheet(isPresented: $showProfiles) { ProfilesView().environmentObject(store) }
             .sheet(isPresented: $showSettings) { SettingsView() }
             .alert("Can’t Connect", isPresented: Binding(
@@ -67,45 +71,59 @@ struct HomeView: View {
         .navigationViewStyle(.stack)
     }
 
-    private var hint: String {
-        if store.selected == nil { return "Tap to add a server" }
-        return tunnel.isOn ? "Tap to disconnect" : "Tap to connect"
+    private var header: some View {
+        HStack {
+            Text("Waterbox")
+                .font(.system(size: 32, weight: .bold, design: .rounded))
+            Spacer()
+            Button { showSettings = true } label: {
+                Image(systemName: "gearshape.fill")
+                    .font(.system(size: 18))
+                    .frame(width: 40, height: 40)
+                    .background(Circle().fill(Theme.card).shadow(color: Theme.shadow, radius: 8, y: 4))
+            }
+            .accessibilityLabel("Settings")
+        }
+        .padding(.top, 12)
     }
 
-    private var powerButton: some View {
-        let color: Color = state == "connected" ? .green : tunnel.isOn ? .orange : .blue
+    private var hero: some View {
+        VStack(spacing: 4) {
+            Button(action: connect) {
+                WaterCube(level: level)
+                    .shadow(color: Theme.hex(0x0A5FD0).opacity(0.22), radius: 12, y: 10)
+            }
+            .buttonStyle(.plain)
+            .padding(.bottom, 8)
+            Text(headline)
+                .font(.system(.title2, design: .rounded).weight(.bold))
+            Text(hint)
+                .font(.footnote).foregroundColor(.secondary)
+        }
+        .padding(.bottom, 4)
+        .animation(.easeInOut(duration: 0.9), value: state)
+    }
+
+    private var connectButton: some View {
+        let title = store.selected == nil ? "Add a Server" : tunnel.isOn ? "Disconnect" : "Connect"
         return Button(action: connect) {
-            ZStack {
-                Circle().fill(.regularMaterial)
-                Circle().strokeBorder(color.opacity(0.35), lineWidth: 6)
-                if state == "connecting" {
-                    ProgressView().scaleEffect(1.8)
-                } else {
-                    Image(systemName: store.selected == nil ? "plus" : "power")
-                        .font(.system(size: 52, weight: .medium))
-                        .foregroundColor(color)
+            Text(title)
+                .font(.headline)
+                .foregroundColor(tunnel.isOn ? Theme.accent : .white)
+                .frame(maxWidth: .infinity, minHeight: 54)
+                .background {
+                    if tunnel.isOn {
+                        Capsule().fill(Theme.card)
+                    } else {
+                        Capsule().fill(LinearGradient(colors: [Theme.hex(0x21B2FB), Theme.hex(0x0A6FF0)],
+                                                      startPoint: .top, endPoint: .bottom))
+                    }
                 }
-            }
-            .frame(width: 150, height: 150)
-            .contentShape(Circle())
+                .shadow(color: Theme.hex(0x0A7CF5).opacity(0.28), radius: 10, y: 6)
         }
-        .accessibilityLabel(hint)
-    }
-
-    private var resolversCard: some View {
-        NavigationLink(destination: ResolversView()) {
-            HStack {
-                Image(systemName: "network").foregroundColor(.blue)
-                Text("Resolvers").foregroundColor(.primary)
-                Spacer()
-                if tunnel.isOn {
-                    Text("\(tunnel.status.resolvers) working").foregroundColor(.secondary)
-                }
-                Image(systemName: "chevron.right").foregroundColor(.secondary)
-            }
-            .card()
-        }
-        .disabled(store.selected == nil)
+        .frame(maxWidth: 440)
+        .padding(.horizontal, 20)
+        .padding(.vertical, 12)
     }
 
     private func connect() {
@@ -113,67 +131,55 @@ struct HomeView: View {
         tunnel.toggle(profile)
     }
 
-    private var profileCard: some View {
-        Button { showProfiles = true } label: {
-            HStack {
-                Image(systemName: "server.rack").foregroundColor(.blue)
-                VStack(alignment: .leading) {
-                    Text(store.selected?.title ?? "No server yet").foregroundColor(.primary)
-                    Text(store.selected?.domain ?? "Paste a soar:// link to begin")
-                        .font(.footnote).foregroundColor(.secondary)
-                }
-                .lineLimit(1)
-                Spacer()
-                Image(systemName: "chevron.right").foregroundColor(.secondary)
+    private var serverCard: some View {
+        VStack(spacing: 0) {
+            Button { showProfiles = true } label: {
+                CardRow(icon: "server.rack",
+                        title: store.selected?.title ?? "No server yet",
+                        subtitle: store.selected?.domain ?? "Import a soar:// link")
             }
-            .card()
+            .disabled(tunnel.isOn)
+            if store.selected != nil {
+                Divider().padding(.leading, 48)
+                NavigationLink(destination: ResolversView()) {
+                    CardRow(icon: "network", title: "Resolvers", subtitle: "Paste, import and test",
+                            value: tunnel.isOn ? "\(tunnel.status.resolvers) working" : "")
+                }
+            }
         }
-        .disabled(tunnel.isOn)
+        .card()
     }
 
     private var statsCard: some View {
         HStack {
             stat("Download", bytes(tunnel.status.down))
             stat("Upload", bytes(tunnel.status.up))
-            stat("Resolvers", "\(tunnel.status.resolvers)")
             stat("Ping", tunnel.status.rtt > 0 ? "\(tunnel.status.rtt) ms" : "—")
         }
+        .padding(.vertical, 12)
         .card()
     }
 
-    private var proxyCard: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("Local proxy").font(.headline)
-            Text("SOCKS5  127.0.0.1:\(String(Ports.socks))\nHTTP  127.0.0.1:\(String(Ports.http))")
-                .font(.system(.footnote, design: .monospaced))
-                .textSelection(.enabled)
-            Button {
-                if let url = URL(string: "tg://socks?server=127.0.0.1&port=\(Ports.socks)") { openURL(url) }
-            } label: {
-                Label("Use in Telegram", systemImage: "paperplane")
-            }
+    private var telegramCard: some View {
+        Button {
+            if let url = URL(string: "tg://socks?server=127.0.0.1&port=\(Ports.socks)") { openURL(url) }
+        } label: {
+            CardRow(icon: "paperplane.fill", title: "Use in Telegram",
+                    subtitle: "SOCKS5 127.0.0.1:\(Ports.socks)")
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
         .card()
     }
 
     private func stat(_ title: String, _ value: String) -> some View {
-        VStack(spacing: 4) {
-            Text(value).font(.subheadline.weight(.semibold).monospacedDigit())
+        VStack(spacing: 2) {
+            Text(value).font(.body.weight(.semibold).monospacedDigit())
                 .lineLimit(1).minimumScaleFactor(0.6)
-            Text(title).font(.caption2).foregroundColor(.secondary)
+            Text(title).font(.caption).foregroundColor(.secondary)
         }
         .frame(maxWidth: .infinity)
     }
 
     private func bytes(_ n: Int64) -> String {
         ByteCountFormatter.string(fromByteCount: n, countStyle: .binary)
-    }
-}
-
-private extension View {
-    func card() -> some View {
-        padding(16)
-            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
     }
 }

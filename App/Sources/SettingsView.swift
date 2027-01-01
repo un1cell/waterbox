@@ -17,7 +17,7 @@ struct SettingsView: View {
                     port("HTTP", $httpPort)
                 }
                 Section(header: Text("Use with Safari on Wi-Fi")) {
-                    Text("Settings → Wi-Fi → ⓘ → Configure Proxy → Manual. Server 127.0.0.1, port \(String(Ports.http)). Turn it off again after disconnecting.")
+                    Text("Settings → Wi-Fi → ⓘ → Configure Proxy → Manual. Server 127.0.0.1, port \(String(Ports.http)) (SOCKS5 is on port \(String(Ports.socks))). Turn it off again after disconnecting.")
                         .font(.footnote)
                 }
                 Section {

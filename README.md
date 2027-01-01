@@ -1,63 +1,55 @@
-# Waterbox
+<p align="center">
+  <img src="App/Assets.xcassets/AppIcon.appiconset/icon-1024.png" width="128" alt="Waterbox icon">
+</p>
 
-A small DNS-tunnel client for iPhone and iPad (iOS 15 or later, so iPhone 7 and up),
-built on [Lantern Soar](https://github.com/getlantern/soar). It connects to a Soar
-server, including one managed by the WhiteDNS Soar panel. It is an independent app,
-not affiliated with WhiteDNS.
+<h1 align="center">Waterbox</h1>
 
-## 1. Put it on GitHub (on a Mac)
+<p align="center">A small, native DNS-tunnel client for iPhone and iPad.<br>
+iOS 15 or later (iPhone 6s, iPhone 7 and newer).</p>
 
-1. Install [GitHub Desktop](https://desktop.github.com) and sign in.
-2. Unzip this project. In GitHub Desktop: File > Add Local Repository, choose the
-   `waterbox` folder, then click "create a repository".
-3. Commit, then Publish repository.
+<p align="center"><a href="../../releases/latest"><b>Download the latest IPA</b></a></p>
 
-Use GitHub Desktop rather than dragging files onto the website: the website upload
-easily misses the hidden `.github` folder, and then nothing builds.
+## Features
 
-## 2. Get the IPA
+- Connects to [Soar](https://github.com/getlantern/soar) servers, including accounts from the WhiteDNS Soar panel
+- Imports `soar://` links and HTTPS subscription URLs
+- Local SOCKS5 and HTTP proxy, with one-tap Telegram setup
+- Paste or import resolvers, and see which ones work, with ping and loss
+- Light and Dark Mode
 
-Every push to `main` starts the "Build IPA" action. When it turns green, the
-`.ipa` is on the repository's **Releases** page. If it did not start, open the
-**Actions** tab and run "Build IPA" by hand.
+## Install
 
-macOS runners are free for public repositories; private ones use up included
-minutes quickly.
+1. Download `Waterbox.ipa` from [Releases](../../releases/latest).
+2. Connect your iPhone to a computer, open [Sideloadly](https://sideloadly.io), drag in
+   the IPA, enter your Apple ID and press **Start**.
+3. On the iPhone, open **Settings > General > VPN & Device Management** and trust your
+   Apple ID. On iOS 16 or later, also turn on **Settings > Privacy & Security > Developer Mode**.
 
-## 3. Install with Sideloadly
+With a free Apple ID the app expires after 7 days. Install it again over the old one to
+keep your servers.
 
-1. Download `Waterbox.ipa` from Releases.
-2. Connect the iPhone by cable, open [Sideloadly](https://sideloadly.io), drag the
-   IPA in, enter your Apple ID and press Start.
-3. On the iPhone: Settings > General > VPN & Device Management, trust your Apple ID.
-   On iOS 16 or later also turn on Settings > Privacy & Security > Developer Mode.
+## Connect
 
-With a free Apple ID the app stops opening after 7 days; install it again (your
-servers are kept if you install over it with the same Apple ID).
+1. Get a `soar://` link or subscription URL from your server's owner.
+2. Copy it, then in Waterbox tap **Add a Server > Import from Clipboard > Done**.
+3. Tap **Connect**, then **Use in Telegram**.
 
-## 4. Connect
+## Limits
 
-1. In your Soar panel open the account's **Link / QR** and copy the `soar://` link
-   (or the HTTPS subscription URL).
-2. In Waterbox: tap the server card > Import from Clipboard > Done > Connect.
-3. Tap **Use in Telegram**.
+- Waterbox is a local proxy (SOCKS5 `127.0.0.1:10808`, HTTP `127.0.0.1:10809`), **not a
+  system VPN**. It works with apps that have their own proxy setting, such as Telegram,
+  and with Safari and some other apps on Wi-Fi through the manual HTTP proxy setting.
+  Cellular traffic from other apps does not go through it.
+- Only TCP is carried, so voice and video calls do not work.
+- Soar servers allow only ports 80 and 443 by default.
+- To keep working in the background the app plays silent audio, which uses extra battery.
+  You can turn this off in Settings.
 
-## What it can and cannot do
+Keep your `soar://` link and subscription URL private: anyone who has them can use your
+server.
 
-Waterbox is a **local proxy** (SOCKS5 `127.0.0.1:10808`, HTTP `127.0.0.1:10809`),
-not a system VPN: a system VPN needs Apple's Network Extension permission, which a
-free Apple ID cannot sign. Apps with their own proxy setting (Telegram) work; Safari
-and many apps can use it on Wi-Fi through the manual HTTP proxy setting. Other apps
-and cellular traffic do not go through it. Only TCP is carried, so voice and video
-calls will not work. Soar servers allow only ports 80 and 443 by default.
+## Credits
 
-"Run in background" plays silent audio so iOS does not suspend the proxy. It costs
-battery, and iOS may still close the app when memory is short.
-
-Resolver addresses and subscription data come from your server; anyone with your
-`soar://` link or subscription URL can use your server, so keep them private.
-
-## Building locally
-
-`brew install go@1.26 xcodegen`, then `bash scripts/build-ipa.sh`. The icon is generated
-by `scripts/make_icon.py` from `scripts/icon.svg`.
+Built on [Soar](https://github.com/getlantern/soar) by the Lantern team (Apache-2.0).
+License notices are included in the app. Waterbox is an independent app, not affiliated
+with WhiteDNS or Lantern.
